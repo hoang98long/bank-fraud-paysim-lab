@@ -1,0 +1,6 @@
+{
+  "model": "xgboost",
+  "threshold": 0.13052046298980713,
+  "cost_fp": 1,
+  "cost_fn": 50
+}

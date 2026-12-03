@@ -1,0 +1,35 @@
+{
+  "cutoffs": [
+    301,
+    399
+  ],
+  "splits": {
+    "train": {
+      "original_rows": 48151,
+      "original_fraud_rate": 0.0025960000830720026,
+      "rows": 48151,
+      "fraud": 125,
+      "fraud_rate": 0.0025960000830720026,
+      "step_min": 1,
+      "step_max": 301
+    },
+    "val": {
+      "original_rows": 15928,
+      "original_fraud_rate": 0.0027624309392265192,
+      "rows": 15928,
+      "fraud": 44,
+      "fraud_rate": 0.0027624309392265192,
+      "step_min": 302,
+      "step_max": 399
+    },
+    "test": {
+      "original_rows": 15921,
+      "original_fraud_rate": 0.0027008353746623957,
+      "rows": 15921,
+      "fraud": 43,
+      "fraud_rate": 0.0027008353746623957,
+      "step_min": 400,
+      "step_max": 499
+    }
+  }
+}
