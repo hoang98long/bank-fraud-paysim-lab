@@ -1,17 +1,20 @@
-"""TreeSHAP cho XGBoost (cố định để minh họa, có thể khác model được chọn)."""
-import numpy as np
+"""Global SHAP trên mẫu Validation; local SHAP cho mẫu đầu tiên."""
+import joblib
+from common import BUNDLE, OUTPUT, SEED, load_split
+from config import SHAP_SAMPLES
+from shap_utils import make_explainer, explain
 import matplotlib.pyplot as plt
 import shap
-from common import load_model,load_split,OUTPUT,SEED
 
-model=load_model('xgboost'); X_val,y_val=load_split('val')
-# Mẫu đại diện ngẫu nhiên cho global; ví dụ local là giao dịch điểm cao nhất trên mẫu.
-X=X_val.sample(n=min(1000,len(X_val)),random_state=SEED)
-explainer=shap.TreeExplainer(model)
-values=explainer(X)
-shap.plots.bar(values,show=False); plt.tight_layout(); plt.savefig(OUTPUT/'09_shap_bar.png',dpi=150,bbox_inches='tight'); plt.close('all')
-shap.plots.beeswarm(values,show=False); plt.tight_layout(); plt.savefig(OUTPUT/'09_shap_beeswarm.png',dpi=150,bbox_inches='tight'); plt.close('all')
-scores=model.predict_proba(X)[:,1]; i=int(np.argmax(scores))
-shap.plots.waterfall(values[i],show=False); plt.tight_layout(); plt.savefig(OUTPUT/'09_shap_waterfall.png',dpi=150,bbox_inches='tight'); plt.close('all')
-print('Explained model: XGBoost (raw log-odds), score=',float(scores[i]),'true label=',int(y_val.loc[X.index[i]]))
-print('base + sum(SHAP)=',float(values[i].base_values+values[i].values.sum()))
+bundle = joblib.load(BUNDLE)
+X_val, _ = load_split('val')
+Xs = X_val.sample(n=min(SHAP_SAMPLES, len(X_val)), random_state=SEED)
+explainer = make_explainer(bundle)
+sv = explain(bundle, explainer, Xs)
+for name, plot, values in [('bar', shap.plots.bar, sv),
+                           ('beeswarm', shap.plots.beeswarm, sv),
+                           ('waterfall', shap.plots.waterfall, sv[0])]:
+    plot(values, show=False)
+    plt.savefig(OUTPUT / f'09_shap_{name}.png', dpi=150, bbox_inches='tight')
+    plt.close('all')
+print('Explained:', bundle['name'], '| Samples:', len(Xs))

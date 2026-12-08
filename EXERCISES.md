@@ -1,14 +1,14 @@
-# Phiếu bài tập sinh viên (sau thực hành)
+# Bài tập sinh viên
 
-Nộp báo cáo ngắn 1–2 trang và các hình/CSV từ lần chạy của mình. Ghi rõ dùng PaySim thật hay demo, số lượng giao dịch và tỷ lệ fraud của từng tập.
+Nộp báo cáo 1–2 trang, ghi nguồn dữ liệu (PaySim hay demo), số dòng, tỷ lệ fraud và cấu hình.
 
 | Câu | Yêu cầu | Điểm |
 |---|---|---:|
-| 1 | Tính accuracy của mô hình luôn dự đoán normal và giải thích vì sao không đủ | 1 |
-| 2 | Nêu 2 đặc trưng có nguy cơ không sẵn có trước giao dịch; giải thích chia theo thời gian | 2 |
-| 3 | So sánh 4 model trên validation: AP, precision, recall, F1, FP, FN ở 0.5 | 2 |
-| 4 | Dùng bảng validation để tính cost ở các ngưỡng cho FN=10 và FN=100, FP=1. Chọn ngưỡng tốt nhất trong các hàng bảng và giải thích. Không dùng test để chọn. | 2 |
-| 5 | Chọn 1 waterfall SHAP; giải thích 2 đóng góp tăng/giảm điểm và phân biệt với quan hệ nhân quả | 2 |
-| 6 | Thử 2 giao dịch khác nhau, báo điểm và hành động; nêu 1 hạn chế khi triển khai thực tế | 1 |
+| 1 | Tính Accuracy của mô hình luôn dự đoán normal và giải thích hạn chế | 1 |
+| 2 | Giải thích chia thời gian, bỏ số dư và tạo hour_sin/hour_cos | 2 |
+| 3 | So sánh 4 model trên Validation tại 0.5; giải thích AP, Recall | 2 |
+| 4 | Thử COST_FN=10 và 100 trong config, Run 08; so sánh threshold/cost/recall trên Validation, không dùng Test | 2 |
+| 5 | Chọn một model cụ thể trong config, Run 08 và 10; đọc waterfall, giải thích hai feature tác động lớn | 2 |
+| 6 | Đổi amount trong 10_predict.py, so sánh JSON; nêu một hạn chế khi triển khai | 1 |
 
-Mở rộng: thử bỏ `amount_to_balance` trong common.py, chạy lại 02–07, so sánh AP validation và giải thích thay đổi. Có thể thử DecisionTreeClassifier hoặc CatBoost như model thứ năm, nhưng không bắt buộc trong 55 phút. Không đặt chỉ tiêu kết quả bắt buộc vì phụ thuộc phiên bản dữ liệu và mô hình.
+Mở rộng: thử CLIP_QUANTILE=.99 hoặc USE_WEIGHT=False; chạy lại các bước thích hợp và so sánh Validation. PCA, SMOTE chỉ là nội dung mở rộng. Chỉ đánh giá Test sau khi chốt cấu hình, không đặt chỉ tiêu kết quả bắt buộc.

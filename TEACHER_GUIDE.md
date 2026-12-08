@@ -1,31 +1,31 @@
-# Giáo án hướng dẫn thực hành (55 phút)
+# Giáo án thực hành 55 phút
 
-## Trước giờ học
-- Gửi repo và link Kaggle trước buổi học; yêu cầu cài Python 3.11, môi trường và dữ liệu. Chuẩn bị CPU 4 luồng, RAM 8GB trở lên nếu có thể; kiểm tra trên đúng máy phòng lab, không cam kết thời gian chạy trên mọi máy.
-- Tự chạy `python run_all.py` với PaySim thật, mở sẵn outputs/ và có mô hình dự phòng trên máy trình chiếu (không commit data/model lên repo). Nếu mạng không ổn định, chuẩn bị wheel phù hợp hệ điều hành/Python hoặc dữ liệu demo. Có thể chạy từng script với demo để đảm bảo phụ thuộc.
-- Chỉ yêu cầu sinh viên sửa 1–2 tham số hoặc dòng code trong lớp. Chạy tuần tự, không gõ lại toàn bộ.
+Chuẩn bị trước: cài thư viện, kiểm tra CSV, chạy thử project trên máy phòng lab, mở sẵn kết quả dự phòng. Không yêu cầu sinh viên gõ lại toàn bộ code. Mở file và Run trong IDE.
 
-## Kịch bản
-
-| Giờ | Mở file | Giảng và thao tác | Câu hỏi / đáp án gợi ý |
+| Phút | File | Nội dung | Câu hỏi trọng tâm |
 |---|---|---|---|
-| 11:05–11:10 | README, CSV | Giới thiệu giao dịch, nhãn isFraud, phân loại nhị phân, cảnh báo không đồng nghĩa gian lận. | X là gì? y là gì? X là dữ liệu có trước giao dịch; y là nhãn lịch sử. |
-| 11:10–11:17 | 01_explore.py | Chạy EDA; mở class_imbalance và fraud_by_type. Chỉ ra tỷ lệ 0.129% trong bản gốc. | Luôn dự đoán normal thì Accuracy ~99.87%, Recall fraud=0. |
-| 11:17–11:25 | 02_preprocess.py, common.py (features) | Tạo log1p, tỷ lệ tiền/số dư, one-hot, chia theo step, lấy mẫu train. Đọc split_info. | Vì sao bỏ newbalanceOrig? Có sau khi giao dịch, không chắc biết lúc duyệt. Vì sao không cân bằng test? Cần tỷ lệ gần thực tế. |
-| 11:25–11:30 | 03_logistic.py | Giải thích StandardScaler, class_weight, fit; liên hệ sigmoid/log-loss. | Vì sao chuẩn hóa? Thang đo khác nhau ảnh hưởng tối ưu hóa/regularization. |
-| 11:30–11:35 | 04_random_forest.py | Giải thích n_estimators, max_depth, max_features. | Nhiều cây hơn không bảo đảm tốt hơn; đổi chi phí tính toán. |
-| 11:35–11:42 | 05_xgboost.py, 06_lightgbm.py | Hai mô hình boosting; learning_rate, scale_pos_weight, max_depth và num_leaves. | Random Forest huấn luyện cây độc lập tương đối; boosting bổ sung cây theo lỗi/hàm mục tiêu. |
-| 11:42–11:47 | 07_compare.py | Mở validation_metrics và PR curve. So sánh AP, precision, recall. | AP ưu tiên khả năng xếp hạng fraud hiếm; baseline PR là tỷ lệ fraud. |
-| 11:47–11:52 | 08_threshold.py | Mở bảng ngưỡng, cost plot, confusion matrix. Giải thích FP=phiền khách hàng, FN=bỏ sót. | Ngưỡng tăng làm số cảnh báo không tăng; FP không tăng, FN không giảm. |
-| 11:52–11:57 | 09_shap.py | Bar: tầm quan trọng tổng thể; beeswarm: dấu/phân phối; waterfall: từng giao dịch. | SHAP dương làm tăng raw score; không chứng minh nguyên nhân gian lận. |
-| 11:57–12:00 | 10_predict.py | Nhập 2 giao dịch, xem score và REVIEW/NO ALERT. Giao bài về nhà. | Tại sao không tự động kết luận gian lận? Điểm chưa hiệu chuẩn, cần điều tra và bối cảnh. |
+| 0–5 | config.py, README | Giới thiệu bài toán, dữ liệu, cấu hình | X và y là gì? |
+| 5–10 | 01_explore.py | EDA, tỷ lệ gian lận | Vì sao accuracy cao chưa đủ? |
+| 10–18 | 02_preprocess.py, common.py | Chia theo step, undersampling, feature engineering | Tại sao không cân bằng Validation/Test? Vì sao bỏ số dư? |
+| 18–23 | 03_logistic.py | StandardScaler, C, class_weight | Parameter khác hyperparameter thế nào? |
+| 23–28 | 04_random_forest.py | Bagging, depth, leaf | Vì sao nhiều cây chưa chắc tốt hơn? |
+| 28–35 | 05_xgboost.py, 06_lightgbm.py | Boosting, learning_rate, num_leaves | Vì sao không cần StandardScaler? |
+| 35–40 | 07_compare.py | Accuracy, Precision, Recall, F1, AP, AUC | AP khác Accuracy ở đâu? |
+| 40–46 | 08_threshold.py | Cost, Recall tối thiểu; thử chọn model thủ công | Tăng threshold ảnh hưởng FP/FN ra sao? |
+| 46–50 | 09_shap.py | Bar, Beeswarm, Waterfall | SHAP giải thích mô hình hay nguyên nhân thật? |
+| 50–54 | 10_predict.py | Một giao dịch mới: input, features, score, threshold, SHAP, JSON | Tại sao không truyền isFraud? Vì sao load model một lần? |
+| 54–55 | 11_final_test.py | Khóa model/threshold, đánh giá Test | Vì sao không dùng Test để tối ưu? |
 
-## Các công thức trọng tâm
-- Logistic: sigmoid(z)=1/(1+exp(-z)), z=w·x+b; log loss là cross entropy nhị phân. Thư viện tối ưu hóa loss cùng regularization (không tự viết gradient descent trong lab).
-- Precision=TP/(TP+FP); Recall=TP/(TP+FN); F1=2PR/(P+R). AP tính từ precision tại các mức tăng recall.
-- Ví dụ 10.000 giao dịch, 20 fraud: TP=15, FN=5, FP=85, TN=9895. Precision=15%, recall=75%, accuracy=99.1%. Đây là ví dụ giả định, không phải kết quả chạy.
-- Cost=FP+50*FN. Với ví dụ trên cost=335. Chi phí thực tế còn tùy số tiền, khách hàng, khối lượng điều tra, quy định và khả năng xử lý.
-- TreeSHAP: raw score = base value + tổng SHAP từng feature. Với XGBoost logistic, sigmoid(raw score) là điểm đầu ra. Không diễn giải giá trị SHAP 0.5 thành tăng 50% xác suất.
+## Thao tác minh họa deploy
 
-## Chú ý vận hành lớp
-Nếu một mô hình chạy lâu, mở kết quả đã chuẩn bị và cho sinh viên tiếp tục theo code. Nếu chưa có đủ dữ liệu, dùng demo được tạo sẵn và nói rõ đây không phải PaySim. Không công bố số liệu mAP/accuracy giả định như kết quả thực nghiệm. Nếu còn thời gian, yêu cầu nhóm chọn một ngưỡng bằng validation và giải thích đánh đổi giữa recall và số cảnh báo. Test chỉ được xem sau khi khóa mô hình/ngưỡng, không chỉnh theo test. SHAP cố định XGBoost kể cả khi model AP tốt nhất là model khác.
+Chọn `MODEL_CHOICE='xgboost'` hoặc model bất kỳ đã huấn luyện trong config, Run 08 để đóng gói. Mở 10, chỉnh amount, Run; quan sát output JSON và waterfall. Có thể dùng ngưỡng thủ công khi đáp ứng Recall hoặc chọn `MIN_RECALL=0` để minh họa (chỉ trên Validation). Đặt lại cấu hình mong muốn trước khi chốt. Bật RUN_FINAL_TEST khi không còn điều chỉnh.
+
+## Công thức chính
+
+- Class weight balanced: N/(K*N_i); scale_pos_weight=N_normal/N_fraud sau undersampling.
+- Precision=TP/(TP+FP); Recall=TP/(TP+FN); F1=2PR/(P+R); Accuracy=(TP+TN)/N.
+- AP tổng hợp Precision theo các mức tăng Recall; ROC-AUC đo khả năng xếp hạng hai lớp.
+- Cost=FP+50*FN; tìm min cost với Recall>=0.8 trên Validation. Các giá trị chỉ là giả định.
+- SHAP: output=base+sum(SHAP). Với logistic, XGBoost, LightGBM: sigmoid(output) là điểm model; Random Forest: output là điểm lớp 1.
+
+Nếu hết thời gian, dùng kết quả đã chuẩn bị; giữ phần 10 để minh họa trọn vẹn quy trình. Không tuyên bố demo là PaySim hoặc score chưa hiệu chuẩn là xác suất thật. Không thay model/ngưỡng sau khi xem Test nếu muốn giữ đánh giá khách quan.

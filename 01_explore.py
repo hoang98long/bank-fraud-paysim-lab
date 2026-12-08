@@ -1,6 +1,6 @@
 """EDA: vì sao Accuracy không đủ?"""
-import matplotlib.pyplot as plt
 from common import read_raw, OUTPUT
+import matplotlib.pyplot as plt
 
 df = read_raw()
 print(df.head().to_string(index=False))

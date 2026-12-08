@@ -1,19 +1,27 @@
-"""Chấm điểm giao dịch mới bằng model và ngưỡng đã khóa."""
-import argparse,json
-import pandas as pd
-from common import OUTPUT,TYPES,features,load_model
+"""Chạy một giao dịch mới từ IDE, mô phỏng gọi mô hình khi deploy."""
+import json
+from common import BUNDLE, OUTPUT, write_json
+from predictor import FraudPredictor
+import matplotlib.pyplot as plt
+import shap
 
-p=argparse.ArgumentParser()
-p.add_argument('--step',type=int,default=400)
-p.add_argument('--type',choices=TYPES,default='TRANSFER')
-p.add_argument('--amount',type=float,default=200000)
-p.add_argument('--oldbalanceOrg',type=float,default=200000)
-p.add_argument('--oldbalanceDest',type=float,default=5000)
-a=p.parse_args()
-if min(a.amount,a.oldbalanceOrg,a.oldbalanceDest)<0 or a.step<1: p.error('Số tiền/số dư không âm; step >=1')
-config=json.loads((OUTPUT/'08_selected.json').read_text(encoding='utf-8'))
-model=load_model(config['model']); tx=pd.DataFrame([vars(a)])
-score=float(model.predict_proba(features(tx))[0,1]); t=config['threshold']
-print(tx.to_string(index=False)); print(f"Model: {config['model']} | score: {score:.6f} | threshold: {t:.6f}")
-print('REVIEW / chuyển kiểm tra' if score>=t else 'NO ALERT / không cảnh báo')
-print('Điểm chưa hiệu chuẩn, không phải xác suất gian lận thực tế; không tự động kết luận gian lận.')
+# Chỉnh dữ liệu đầu vào ngay tại đây, không truyền tham số dòng lệnh.
+STEP = 420
+TRANSACTION_TYPE = 'TRANSFER'
+AMOUNT = 500_000.0
+
+# 1. Khởi động dịch vụ: đọc model, threshold, preprocessing và SHAP.
+service = FraudPredictor(BUNDLE)
+# 2. Nhận input -> tạo features -> predict -> threshold -> giải thích.
+result, X_new, sv = service.predict(STEP, TRANSACTION_TYPE, AMOUNT)
+result['input'] = dict(step=STEP, type=TRANSACTION_TYPE, amount=AMOUNT)
+print('Input:', result['input'])
+print('Features:\n', X_new.to_string(index=False))
+print('Response:\n', json.dumps(result, indent=2, ensure_ascii=False))
+# 3. Trả về kết quả JSON và biểu đồ giải thích.
+write_json(OUTPUT / '10_prediction.json', result)
+shap.plots.waterfall(sv, show=False)
+plt.savefig(OUTPUT / '10_prediction_waterfall.png', dpi=150, bbox_inches='tight')
+plt.close('all')
+print('SHAP score:', result['score_from_shap'], '| Model score:', result['fraud_score'])
+print('REVIEW chỉ là yêu cầu kiểm tra, không phải kết luận gian lận.')

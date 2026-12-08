@@ -1,8 +1,8 @@
 """So sánh 4 mô hình trên validation, chưa dùng test để chọn mô hình."""
 import pandas as pd
-import matplotlib.pyplot as plt
 from sklearn.metrics import PrecisionRecallDisplay
 from common import NAMES,load_split,load_model,metrics,OUTPUT
+import matplotlib.pyplot as plt
 
 X_val,y_val = load_split('val')
 rows = []

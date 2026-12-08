@@ -1,103 +1,108 @@
-# Banking AI Lab — Phát hiện gian lận với PaySim
+# PaySim Fraud Detection – Python IDE Lab
 
-Bài thực hành 55 phút, Python 3.11 (khuyến nghị), chạy CPU, không cần GPU. Sinh viên chạy lần lượt từng script, quan sát bảng kết quả trong terminal và hình trong `outputs/`. Không cần tài khoản API. Dataset PaySim mô phỏng mobile money, không phải dữ liệu khách hàng ngân hàng thật.
+Bài thực hành 55 phút, chạy trên CPU, Python 3.11 khuyến nghị. Mở thư mục này bằng PyCharm hoặc VS Code, chọn Python Interpreter và cài các thư viện trong `requirements.txt` (có thể cài qua IDE hoặc chạy `python -m pip install -r requirements.txt` một lần). Không cần tham số dòng lệnh khi chạy các script.
 
-## 1. Cài đặt trước buổi học
+## 1. Chuẩn bị dữ liệu
 
-```bash
-git clone <URL-repository-cua-giang-vien>
-cd bank-fraud-paysim-lab
-python -m venv .venv
+Tải [PaySim](https://www.kaggle.com/datasets/ealaxi/paysim1), giải nén CSV gốc và đặt tại `data/raw/paysim.csv`, hoặc sửa `CSV_PATH` trong `config.py`. Bản gốc phổ biến có 6.362.620 giao dịch, 8.213 fraud. Nếu chỉ có 1.048.575 dòng, kiểm tra giới hạn 1.048.576 hàng của Excel (bao gồm header). Không dùng Excel để mở rồi lưu lại CSV gốc.
+
+Nếu chưa có dữ liệu, đặt `USE_DEMO = True` trong `config.py`, Run `00_make_demo.py` hoặc `run_all.py` (tự tạo demo nếu chưa có). Dữ liệu demo có 80.000 giao dịch tự sinh, không phải PaySim. Kết quả của hai chế độ được tách riêng trong `runs/demo` và `runs/paysim`. Khi đổi nguồn hoặc cấu hình tiền xử lý, chạy lại từ 02.
+
+## 2. Cấu hình trong IDE
+
+Mở `config.py` và sửa các giá trị:
+
+```python
+USE_DEMO = False
+TRAIN_NEG = 100_000
+CLIP_QUANTILE = None
+USE_WEIGHT = True
+MODEL_CHOICE = 'auto'
+SELECT_BY = 'cost'
+COST_FP = 1.0
+COST_FN = 50.0
+MIN_RECALL = 0.80
+MANUAL_THRESHOLD = None
+RUN_FINAL_TEST = False
 ```
 
-Windows PowerShell: `.\.venv\Scripts\Activate.ps1`; CMD: `.venv\Scripts\activate.bat`; Linux/macOS: `source .venv/bin/activate`.
+- `MODEL_CHOICE`: `auto`, `logistic`, `random_forest`, `xgboost`, `lightgbm`.
+- `auto`: chọn giữa 4 mô hình theo cost nhỏ nhất hoặc AP lớn nhất trên Validation. Mỗi mô hình được tìm ngưỡng cost thấp nhất với recall >= MIN_RECALL.
+- Tên cụ thể: chọn mô hình đó, tự tìm ngưỡng tối ưu. Không bắt buộc phải chạy cả 4 mô hình nếu chỉ muốn thực hành riêng một model; bỏ qua 07 khi chỉ có một model.
+- `MANUAL_THRESHOLD`: `None` để tự tìm; đặt giá trị 0–1 nếu muốn tự chọn ngưỡng cho một mô hình cụ thể. Ngưỡng thủ công không đạt MIN_RECALL sẽ bị từ chối. Để minh họa ngưỡng không ràng buộc, có thể đặt MIN_RECALL=0 trước khi chạy 08. Không thay đổi ngưỡng dựa vào Test.
+- Hyperparameter từng mô hình sửa trực tiếp trong file 03–06. Khi đổi model, chạy lại file huấn luyện tương ứng rồi 07, 08 và các bước sau. Chưa thực hiện tìm kiếm hyperparameter tự động; ưu tiên bài thực hành đơn giản.
+- `RUN_FINAL_TEST=True` chỉ sau khi đã chốt tất cả cấu hình. Sau đó Run 11 riêng, không cần chạy lại toàn bộ.
 
-```bash
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-```
+## 3. Thứ tự chạy
 
-Nếu không activate được PowerShell, gọi trực tiếp `.venv\Scripts\python.exe` thay `python`. Ubuntu nếu LightGBM báo thiếu `libgomp.so.1` có thể cài `sudo apt install libgomp1`.
+Trong PyCharm: mở file, nhấp chuột phải > Run. Trong VS Code: Run Python File. Không cần `--model`, `--amount` hoặc các đối số dòng lệnh.
 
-## 2. Dữ liệu
-
-Tải [PaySim gốc từ Kaggle](https://www.kaggle.com/datasets/ealaxi/paysim1), giải nén CSV và đổi tên thành `data/raw/paysim.csv`. Tên gốc thường là `PS_20174392719_1491204439457_log.csv`. Bản phổ biến có 6.362.620 dòng, 8.213 fraud (~0,129%). Dữ liệu không được đính kèm repo, cần tuân theo điều khoản của nguồn. Nếu chưa tải được, chạy `python 00_make_demo.py` để tạo 80.000 giao dịch giả lập riêng; đây KHÔNG phải PaySim và kết quả không được ghi là kết quả PaySim. Xóa hoặc đổi tên file demo trước khi đặt CSV thật vào đúng vị trí. Đừng trộn kết quả giữa hai bộ dữ liệu; chạy lại 01–10 sau khi đổi dữ liệu.
-
-| Cột | Ý nghĩa | Dùng? |
+| File | Công việc | Kết quả |
 |---|---|---|
-| step | Bước thời gian, mỗi bước 1 giờ mô phỏng | Dùng để chia thời gian và tạo hour |
-| type | CASH_IN, CASH_OUT, DEBIT, PAYMENT, TRANSFER | One-hot |
-| amount | Số tiền giao dịch (đơn vị dữ liệu, không mặc định VND) | Có |
-| oldbalanceOrg | Số dư bên gửi trước giao dịch | Có |
-| oldbalanceDest | Số dư bên nhận trước giao dịch | Có, giả định ngân hàng có quyền truy cập |
-| newbalanceOrig, newbalanceDest | Số dư sau giao dịch | Không: tránh thông tin hậu giao dịch |
-| nameOrig, nameDest | Mã tài khoản | Không: tránh học thuộc ID trong lab |
-| isFlaggedFraud | Cờ từ quy tắc sẵn có | Không: tránh phụ thuộc quy tắc mô phỏng |
-| isFraud | Nhãn đích 0/1 | Chỉ làm y |
+| 00_make_demo.py | Tạo dữ liệu demo tùy chọn | demo.csv |
+| 01_explore.py | EDA, tỷ lệ lớp | PNG và thống kê |
+| 02_preprocess.py | Chia thời gian, undersampling, features | train/val/test.csv, split_info.json |
+| 03_logistic.py | StandardScaler + Logistic Regression | logistic.joblib |
+| 04_random_forest.py | Random Forest | random_forest.joblib |
+| 05_xgboost.py | XGBoost | xgboost.joblib |
+| 06_lightgbm.py | LightGBM | lightgbm.joblib |
+| 07_compare.py | So sánh 4 model trên Validation tại 0.5 | metrics CSV, PR curve |
+| 08_threshold.py | Chọn model/ngưỡng và đóng gói | selected_model.joblib, CSV, JSON, cost plot |
+| 09_shap.py | Global SHAP trên tối đa 300 mẫu Validation, local trên mẫu đầu tiên | bar, beeswarm, waterfall |
+| 10_predict.py | Mô phỏng một request mới, SHAP chính giao dịch đó | JSON, waterfall |
+| 11_final_test.py | Đánh giá cuối cùng trên Test khi đã khóa cấu hình | metrics CSV, confusion matrix |
 
-Lưu ý: oldbalanceDest có thể không có ở giao dịch liên ngân hàng/merchant; PaySim có giá trị zero mang ý nghĩa đặc thù. Không đưa mô hình này vào vận hành thực tế mà chưa kiểm tra tính sẵn có và ý nghĩa của đặc trưng.
+`run_all.py` chạy 01–10 (và 11 nếu bật RUN_FINAL_TEST). Các file 03–06 độc lập sau bước 02. Kết quả và biểu đồ lưu vào `runs/<mode>/outputs/` (không tự mở cửa sổ GUI). Mở PNG trực tiếp trong IDE.
 
-## 3. Các bước thực hành
+## 4. Thiết kế dữ liệu thống nhất với notebook
 
-```bash
-python 01_explore.py
-python 02_preprocess.py
-python 03_logistic.py
-python 04_random_forest.py
-python 05_xgboost.py
-python 06_lightgbm.py
-python 07_compare.py
-python 08_threshold.py
-python 09_shap.py
-python 10_predict.py
+Chỉ đọc `step`, `type`, `amount`, `isFraud`; nhãn `isFraud` không đưa vào X. Bỏ tất cả trường số dư, ID và isFlaggedFraud nhằm hạn chế Data Leakage đặc thù PaySim. Điều này không có nghĩa là mọi số dư trước giao dịch trong hệ thống thực đều leakage.
+
+Chia theo hai mốc phân vị step 60% và 80%; mọi giao dịch cùng step thuộc cùng tập. Tỷ lệ số dòng có thể lệch nhẹ. Chỉ undersample Train, giữ toàn bộ fraud và tối đa TRAIN_NEG normal. Validation/Test giữ toàn bộ dữ liệu gốc, không lấy mẫu. Class weight tính sau undersampling. RAM/thời gian phụ thuộc kích thước CSV; khuyến nghị RAM 8GB trở lên và chuẩn bị trước giờ học.
+
+| Feature | Ý nghĩa |
+|---|---|
+| hour_sin, hour_cos | Chu kỳ 24 giờ, hour=(step-1)%24 |
+| log_amount | log1p(amount) |
+| type_CASH_IN, type_CASH_OUT, type_DEBIT, type_PAYMENT, type_TRANSFER | One-hot cố định |
+| amount_above_cap | Tùy chọn khi bật clipping, 1 nếu số tiền vượt cap |
+
+Mặc định 8 features, khi bật clipping có 9. Cap được tính từ Train sau undersampling và lưu để tái sử dụng. StandardScaler chỉ dùng trong Logistic Regression. PCA/SMOTE không thuộc pipeline chính.
+
+## 5. Mô phỏng triển khai một model
+
+Ví dụ chọn XGBoost:
+
+1. Chạy 02 và 05 (hoặc dùng model đã được huấn luyện đúng split). Trong `config.py` đặt `MODEL_CHOICE='xgboost'`, `MANUAL_THRESHOLD=None`.
+2. Run `08_threshold.py`: dùng Validation tìm threshold tối ưu; ghi bundle chứa model, threshold, feature names, loại giao dịch, amount_cap, background SHAP và chính sách chi phí. Có thể sửa `MODEL_CHOICE` sang model khác, rồi Run 08 trước khi dự đoán.
+3. Mở `10_predict.py`, sửa `STEP`, `TRANSACTION_TYPE`, `AMOUNT` ngay trong code và Run. Không có isFraud vì input mới chưa có nhãn.
+4. `FraudPredictor` trong `predictor.py` load bundle và tạo explainer một lần. Hàm `predict()` kiểm tra dữ liệu, tạo features, gọi `predict_proba`, áp dụng threshold và chạy SHAP đúng input.
+5. Đọc `10_prediction.json` và `10_prediction_waterfall.png`. JSON chứa model, score, threshold, nhãn 0/1, REVIEW/NO_ALERT, base value và SHAP từng feature. Điểm SHAP được quy đổi về score để đối chiếu.
+
+Dùng lớp trong ứng dụng khác (ví dụ backend Python):
+
+```python
+from predictor import FraudPredictor
+from config import BUNDLE
+
+service = FraudPredictor(BUNDLE)  # startup: load một lần
+result, features, explanation = service.predict(420, 'TRANSFER', 500_000.0)
+print(result)  # JSON-compatible response
 ```
 
-| File | Kiến thức | Kết quả |
-|---|---|---|
-| 01_explore.py | Mất cân bằng, thống kê fraud theo loại | 2 biểu đồ PNG |
-| 02_preprocess.py | Tách thời gian, one-hot, log1p, tỷ lệ amount/balance | train.csv, val.csv, test.csv, split_info.json |
-| 03_logistic.py | StandardScaler, class_weight, logistic | logistic.joblib |
-| 04_random_forest.py | Bagging, depth, max_features | random_forest.joblib |
-| 05_xgboost.py | Boosting, scale_pos_weight | xgboost.joblib |
-| 06_lightgbm.py | Leaf-wise, num_leaves | lightgbm.joblib |
-| 07_compare.py | Validation AP, precision, recall, F1, ROC-AUC | CSV và PR curve |
-| 08_threshold.py | Chọn threshold theo cost trên val, khóa, đánh giá test | CSV, JSON, confusion matrix, cost plot |
-| 09_shap.py | TreeSHAP bar, beeswarm, waterfall cho XGBoost | 3 PNG |
-| 10_predict.py | Dùng model/ngưỡng đã khóa trên giao dịch mới | Điểm và cảnh báo REVIEW/NO ALERT |
+Đây là mô phỏng tầng inference, không phải API HTTP hoàn chỉnh. Khi triển khai chỉ cần bundle đáng tin cậy, code inference và các thư viện, không cần CSV Train/Validation/Test. Logistic Regression dùng background đã lưu. Không tạo lại explainer mỗi request. Trong sản phẩm thật có thể chỉ chạy SHAP khi cần giải thích.
 
-Các script huấn luyện 03–06 độc lập với nhau sau khi có dữ liệu đã xử lý (02). 07 cần cả 4 mô hình, 08 mặc định chọn AP cao nhất ở 07, 09 chỉ cần XGBoost và validation, 10 cần 08. `python run_all.py` chạy toàn bộ 01–10 cho giảng viên chuẩn bị. Chạy lại 03–10 nếu thay đổi 02. Không tải model joblib không rõ nguồn gốc.
+## 6. Diễn giải kết quả
 
-## 4. Thiết kế thí nghiệm
+- AP và ROC-AUC dùng score; các chỉ số còn lại dùng nhãn sau threshold. Accuracy có thể rất cao khi bỏ sót fraud.
+- Cost = FP × COST_FP + FN × COST_FN; chi phí 1/50 là đơn vị giả định. MIN_RECALL chỉ được đảm bảo trên Validation dùng chọn ngưỡng, không bảo đảm trên Test hay sản phẩm thực tế.
+- Class weight và undersampling làm score chưa được hiệu chuẩn; không coi 0.8 là 80% xác suất gian lận thực tế. REVIEW không khẳng định gian lận.
+- SHAP bar: mean(abs(SHAP)); beeswarm: phân phối và chiều tác động; waterfall: một input. Random Forest giải thích output xác suất lớp 1, ba model còn lại giải thích log-odds với cấu hình hiện tại. Logistic SHAP waterfall hiển thị giá trị feature sau scaler; JSON feature_value là trước scaler. SHAP không chứng minh quan hệ nhân quả.
+- Test giữ riêng đến khi chốt model và ngưỡng; không tối ưu lại dựa trên kết quả Test.
+- Khi thay đổi tiền xử lý, cần huấn luyện lại; code kiểm tra split_id. Khi huấn luyện lại hoặc chạy 02, bundle cũ bị vô hiệu hóa. Khi thay config lựa chọn model/ngưỡng, cần chạy 08 để cập nhật bundle. Không load joblib không rõ nguồn gốc.
 
-- Chia theo `step` với hai mốc phân vị 60% và 80%; tỷ lệ dòng thực tế có thể khác do không tách giao dịch trong cùng một step. Train sớm hơn validation và test. Không dùng ID hoặc số dư sau giao dịch.
-- Train giữ mọi fraud trong cửa sổ train và tối đa 100.000 dòng normal. Validation/test mặc định tối đa 150.000 dòng mỗi tập, lấy mẫu phân tầng để giữ tỷ lệ fraud xấp xỉ cửa sổ gốc. Không SMOTE hoặc cân bằng validation/test. `python 02_preprocess.py --eval-max 0` giữ toàn bộ validation/test; `--train-neg 0` giữ toàn bộ train, tốn tài nguyên hơn.
-- Tất cả mô hình sử dụng cùng đặc trưng và split; StandardScaler riêng Logistic Regression, fit trên train. Trọng số lớp tính theo train sau lấy mẫu. Các mô hình không được tinh chỉnh hyperparameter toàn diện; đây là benchmark minh họa chứ không phải xếp hạng tối ưu.
-- AP (Average Precision) là độ đo chính, không đồng nhất tuyệt đối với diện tích PR tính theo hình thang. Accuracy cao có thể vô nghĩa nếu mô hình bỏ sót fraud. Ngưỡng 0.5 chỉ là mốc so sánh, không phải chuẩn nghiệp vụ.
-- Vì đã lấy mẫu và dùng class weights, `predict_proba` chỉ là điểm rủi ro chưa hiệu chuẩn; không hiểu 0.8 là 80% xác suất thật.
-- Chọn model bằng AP trên validation. Chọn threshold tối thiểu hóa cost=1*FP+50*FN trên cùng validation; 1 và 50 chỉ là chi phí giả định để minh họa, không phải giá tiền. Test chỉ để đánh giá cuối cùng. Không chọn lại dựa trên test; nếu thử tham số trong lớp, chỉ phân tích validation hoặc dùng test mới để xác nhận.
-- SHAP cố định XGBoost để minh họa TreeSHAP, có thể không phải model được chọn tại bước 08. SHAP raw là log-odds, không phải mức tăng xác suất hay nguyên nhân nhân quả.
+Xem `TEACHER_GUIDE.md` và `EXERCISES.md` để chuẩn bị giảng dạy.
 
-## 5. Bài tập nhanh
+## 7. Phạm vi kiểm thử bản chỉnh sửa
 
-- Thay `n_estimators=60` bằng 20 hoặc 100 trong Random Forest, chạy lại 04 và 07 (đọc kết quả validation).
-- Thay `max_depth=4` thành 2 trong XGBoost, chạy lại 05 và 07. Quan sát AP và thời gian.
-- Mở bảng `08_validation_thresholds.csv`: ngưỡng tăng thì FP và TP thay đổi ra sao? Với chi phí bỏ sót cao, ngưỡng nào phù hợp hơn? Có thể làm lại phép tính từ FP/FN trong bảng mà không cần xem test lần nữa.
-- Dự đoán với số tiền khác, quan sát điểm:
-
-```bash
-python 10_predict.py --type PAYMENT --amount 200 --oldbalanceOrg 50000 --oldbalanceDest 10000
-```
-
-Kết quả khác nhau theo dữ liệu, không có cam kết giao dịch ví dụ luôn được phân loại fraud/normal. Không xem một cảnh báo là bằng chứng gian lận.
-
-## 6. Tài liệu tham khảo
-
-- [PaySim — Kaggle](https://www.kaggle.com/datasets/ealaxi/paysim1)
-- [scikit-learn Precision-Recall](https://scikit-learn.org/stable/auto_examples/model_selection/plot_precision_recall.html)
-- [scikit-learn Threshold tuning](https://scikit-learn.org/stable/modules/classification_threshold.html)
-- [XGBoost parameters](https://xgboost.readthedocs.io/en/latest/parameter.html)
-- [SHAP TreeExplainer](https://shap.readthedocs.io/en/stable/generated/shap.TreeExplainer.html)
-
-Xem `TEACHER_GUIDE.md` để giảng theo từng phút và `EXERCISES.md` để giao bài.
-
-Kết quả chạy kiểm thử demo đã được lưu riêng tại `examples/demo_outputs/` để minh họa và dự phòng trình chiếu; không phải kết quả PaySim.
+Đã chạy toàn bộ 00–11 với 80.000 giao dịch demo và các phiên bản thư viện trong requirements (môi trường kiểm thử Linux). Đã kiểm tra SHAP từng model, đối chiếu score từ SHAP với predict_proba; thử chọn XGBoost riêng và clipping 0.99. Chưa kiểm chứng với CSV PaySim gốc hoặc máy Windows phòng lab; cần chạy thử trước buổi dạy. Không đính kèm CSV/model đã train trong gói source.
