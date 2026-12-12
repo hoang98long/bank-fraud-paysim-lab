@@ -1,4 +1,4 @@
-"""Tạo SHAP explainer cho đúng model đã chọn."""
+"""SHAP cho đúng mô hình đã chọn; dùng chung global và inference."""
 import pandas as pd
 import shap
 
@@ -13,9 +13,8 @@ def make_explainer(bundle):
 
 def explain(bundle, explainer, X):
     if bundle['name'] == 'logistic':
-        scaler = bundle['model'][0]
-        X = pd.DataFrame(scaler.transform(X), columns=X.columns, index=X.index)
-    values = explainer(X)
-    if values.values.ndim == 3:
-        values = values[:, :, 1]  # lớp 1: fraud
-    return values
+        X = pd.DataFrame(bundle['model'][0].transform(X), columns=X.columns, index=X.index)
+    sv = explainer(X)
+    if sv.values.ndim == 3:
+        sv = sv[:, :, 1]  # lớp Fraud
+    return sv

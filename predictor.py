@@ -37,7 +37,7 @@ class FraudPredictor:
         is_rf = self.bundle['name'] == 'random_forest'
         shap_score = output if is_rf else float(expit(output))
         explanation = pd.DataFrame({'feature': X.columns,
-            'feature_value': X.iloc[0].to_numpy(), 'shap_value': sv.values})
+            'feature_value': X.iloc[0].to_numpy(), 'shap_input_value': sv.data, 'shap_value': sv.values})
         explanation['abs_shap'] = explanation.shap_value.abs()
         explanation = explanation.sort_values('abs_shap', ascending=False)
         result = dict(model=self.bundle['name'], dataset=self.bundle['mode'],

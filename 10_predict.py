@@ -4,6 +4,7 @@ from common import BUNDLE, OUTPUT, write_json
 from predictor import FraudPredictor
 import matplotlib.pyplot as plt
 import shap
+from config import SHOW_PLOTS
 
 # Chỉnh dữ liệu đầu vào ngay tại đây, không truyền tham số dòng lệnh.
 STEP = 420
@@ -22,6 +23,7 @@ print('Response:\n', json.dumps(result, indent=2, ensure_ascii=False))
 write_json(OUTPUT / '10_prediction.json', result)
 shap.plots.waterfall(sv, show=False)
 plt.savefig(OUTPUT / '10_prediction_waterfall.png', dpi=150, bbox_inches='tight')
+if SHOW_PLOTS: plt.show()
 plt.close('all')
 print('SHAP score:', result['score_from_shap'], '| Model score:', result['fraud_score'])
 print('REVIEW chỉ là yêu cầu kiểm tra, không phải kết luận gian lận.')

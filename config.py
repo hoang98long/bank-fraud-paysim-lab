@@ -30,3 +30,9 @@ PROCESSED = WORK / 'processed'
 MODELS = WORK / 'models'
 OUTPUT = WORK / 'outputs'
 BUNDLE = MODELS / 'selected_model.joblib'
+
+# Tiến trình huấn luyện và biểu đồ
+SHOW_PROGRESS = True
+LOG_PERIOD = 10  # 1: mỗi vòng boosting
+SHOW_PLOTS = False  # True: mở cửa sổ Matplotlib khi chạy IDE
+RUN_EXTRA = False  # PCA tùy chọn

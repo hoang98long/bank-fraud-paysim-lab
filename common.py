@@ -4,7 +4,9 @@ import joblib
 import numpy as np
 import pandas as pd
 import matplotlib
-matplotlib.use('Agg')  # lưu biểu đồ PNG; không cần cửa sổ GUI
+from config import SHOW_PLOTS
+if not SHOW_PLOTS:
+    matplotlib.use('Agg')
 from sklearn.metrics import (accuracy_score, precision_score, recall_score,
     f1_score, average_precision_score, roc_auc_score, confusion_matrix)
 from config import (ROOT, RAW, PROCESSED, MODELS, OUTPUT, BUNDLE,

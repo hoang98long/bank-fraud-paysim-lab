@@ -5,6 +5,7 @@ from config import SHAP_SAMPLES
 from shap_utils import make_explainer, explain
 import matplotlib.pyplot as plt
 import shap
+from config import SHOW_PLOTS
 
 bundle = joblib.load(BUNDLE)
 X_val, _ = load_split('val')
@@ -16,5 +17,6 @@ for name, plot, values in [('bar', shap.plots.bar, sv),
                            ('waterfall', shap.plots.waterfall, sv[0])]:
     plot(values, show=False)
     plt.savefig(OUTPUT / f'09_shap_{name}.png', dpi=150, bbox_inches='tight')
+    if SHOW_PLOTS: plt.show()
     plt.close('all')
 print('Explained:', bundle['name'], '| Samples:', len(Xs))
